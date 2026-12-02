@@ -162,14 +162,6 @@ export default function AdminLoginPage() {
 
               <div className="text-center">
                 <Link
-                  href="/admin/signup"
-                  className="text-xs text-[#163964] hover:underline"
-                >
-                  Create an account
-                </Link>
-              </div>
-              <div className="text-center">
-                <Link
                   href="/"
                   className="text-xs text-slate-500 hover:text-[#163964] hover:underline"
                 >

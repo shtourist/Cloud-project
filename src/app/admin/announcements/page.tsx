@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   FileText,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -68,7 +69,8 @@ export default function AdminAnnouncementsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Announcement | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [activeItem, setActiveItem] = useState<Announcement | null>(null);
@@ -117,7 +119,7 @@ export default function AdminAnnouncementsPage() {
     );
   }, [announcements, searchQuery]);
 
-  const handleSaveAdd = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveAnnouncement = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
 
@@ -126,10 +128,15 @@ export default function AdminAnnouncementsPage() {
       return;
     }
 
+    const isEditing = editingItem !== null;
+    const url = isEditing
+      ? `${API_BASE_URL}/news/${encodeURIComponent(String(editingItem.ann_id))}`
+      : `${API_BASE_URL}/news`;
+
     setIsSaving(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/news`, {
-        method: "POST",
+      const response = await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ann_name: formName.trim(),
@@ -144,22 +151,33 @@ export default function AdminAnnouncementsPage() {
         );
       }
 
-      const createdAnnouncement =
+      const savedAnnouncement =
         typeof payload === "object" &&
         payload !== null &&
         "announcement" in payload
           ? payload.announcement
           : null;
-      if (!isAnnouncement(createdAnnouncement)) {
+      if (!isAnnouncement(savedAnnouncement)) {
         throw new Error("The server returned invalid announcement data.");
       }
 
       setLoadError(null);
-      setAnnouncements((current) => [createdAnnouncement, ...current]);
+      setAnnouncements((current) =>
+        isEditing
+          ? current.map((item) =>
+              item.ann_id === savedAnnouncement.ann_id ? savedAnnouncement : item,
+            )
+          : [savedAnnouncement, ...current],
+      );
       setFormName("");
       setFormDescription("");
-      setIsAddOpen(false);
-      setSuccessMessage("Announcement saved to the database.");
+      setEditingItem(null);
+      setIsFormOpen(false);
+      setSuccessMessage(
+        isEditing
+          ? "Announcement updated in the database."
+          : "Announcement saved to the database.",
+      );
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -219,17 +237,15 @@ export default function AdminAnnouncementsPage() {
           <h1 className="text-2xl font-bold text-[#163964] font-serif">
             Announcement Management Console
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
-            Announcements shown here are loaded from the database.
-          </p>
         </div>
 
         <button
           onClick={() => {
+            setEditingItem(null);
             setFormName("");
             setFormDescription("");
             setFormError("");
-            setIsAddOpen(true);
+            setIsFormOpen(true);
           }}
           className="px-4 py-2 text-xs font-medium bg-[#163964] hover:bg-[#0f2847] text-white flex items-center gap-1.5 border border-[#0f2847]"
         >
@@ -285,7 +301,7 @@ export default function AdminAnnouncementsPage() {
               <th className="py-2.5 px-3 font-semibold font-serif">
                 Announcement
               </th>
-              <th className="py-2.5 px-3 font-semibold font-serif text-right w-24">
+              <th className="py-2.5 px-3 font-semibold font-serif text-right w-28">
                 Actions
               </th>
             </tr>
@@ -338,6 +354,20 @@ export default function AdminAnnouncementsPage() {
                       </button>
                       <button
                         onClick={() => {
+                          setEditingItem(announcement);
+                          setFormName(announcement.ann_name);
+                          setFormDescription(announcement.ann_desc);
+                          setFormError("");
+                          setIsFormOpen(true);
+                        }}
+                        aria-label={`Edit ${announcement.ann_name}`}
+                        title="Edit"
+                        className="p-1 border border-slate-300 bg-white hover:bg-slate-100 text-[#163964]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() => {
                           setActiveItem(announcement);
                           setDeleteError("");
                           setIsDeleteOpen(true);
@@ -366,12 +396,21 @@ export default function AdminAnnouncementsPage() {
       </div>
 
       <Modal
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        title="Add New Announcement"
-        description="The title and description will be saved to the database and shown on the public pages."
+        isOpen={isFormOpen}
+        onClose={() => {
+          if (!isSaving) {
+            setIsFormOpen(false);
+            setEditingItem(null);
+          }
+        }}
+        title={editingItem ? "Edit Announcement" : "Add New Announcement"}
+        description={
+          editingItem
+            ? "Update the announcement title and description in the database."
+            : "The title and description will be saved to the database and shown on the public pages."
+        }
       >
-        <form onSubmit={handleSaveAdd} className="space-y-3 text-xs">
+        <form onSubmit={handleSaveAnnouncement} className="space-y-3 text-xs">
           {formError && (
             <div role="alert" className="p-2.5 bg-red-50 border border-red-300 text-red-700">
               {formError}
@@ -409,8 +448,12 @@ export default function AdminAnnouncementsPage() {
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
             <button
               type="button"
-              onClick={() => setIsAddOpen(false)}
-              className="px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium"
+              disabled={isSaving}
+              onClick={() => {
+                setIsFormOpen(false);
+                setEditingItem(null);
+              }}
+              className="px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium disabled:opacity-60"
             >
               Cancel
             </button>
@@ -419,7 +462,11 @@ export default function AdminAnnouncementsPage() {
               disabled={isSaving}
               className="px-4 py-1.5 bg-[#163964] hover:bg-[#0f2847] disabled:opacity-60 text-white font-medium border border-[#0f2847]"
             >
-              {isSaving ? "Saving..." : "Publish Notice"}
+              {isSaving
+                ? "Saving..."
+                : editingItem
+                  ? "Save Changes"
+                  : "Publish Notice"}
             </button>
           </div>
         </form>

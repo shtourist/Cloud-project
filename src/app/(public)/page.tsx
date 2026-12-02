@@ -291,24 +291,6 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-
-          {/* Academic Calendar / Notice Info Box */}
-          <div className="bg-white border border-slate-300 p-4 shadow-2xs space-y-3">
-            <div className="border-b border-slate-200 pb-2">
-              <h3 className="font-serif font-bold text-slate-900 text-sm">
-                Academic Year 2026 / 2027
-              </h3>
-              <p className="text-xs text-slate-500">Official University Secretariat</p>
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              All circulars published on this system are issued under the authority of the Rectorate of Université M&apos;Hamed Bougara de Boumerdès.
-            </p>
-            <div className="bg-slate-50 p-2.5 border border-slate-200 text-xs text-slate-700 space-y-1">
-              <div><strong>Working Days:</strong> Sunday – Thursday</div>
-              <div><strong>Hours:</strong> 08:00 – 16:30 CET</div>
-              <div><strong>Location:</strong> Boumerdès Central Campus</div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
